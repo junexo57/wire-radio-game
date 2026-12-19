@@ -8,11 +8,11 @@ let store=null;const subs=new Set();
 const KEY=new URLSearchParams(location.search).get('host')||'';
 let id;try{id=localStorage.getItem('wrid')||'p'+Math.random().toString(36).slice(2,10);localStorage.setItem('wrid',id)}catch(e){id='p'+Math.random().toString(36).slice(2,10)}
 const snap=p=>({id:p.split('/').pop(),exists:!!store&&p in store,data:()=>store&&store[p],metadata:{fromCache:false}});
-const post=(op,path,data)=>fetch('/api',{method:'POST',headers:{'x-key':KEY},body:JSON.stringify({op,path,data})}).then(r=>{if(!r.ok)throw new Error('denied')});
+const post=(op,path,data)=>fetch('/api',{method:'POST',headers:{'x-key':encodeURIComponent(KEY)},body:JSON.stringify({op,path,data})}).then(r=>{if(!r.ok)throw new Error('denied')});
 const sub=f=>{subs.add(f);if(store)f();return()=>subs.delete(f)};
 const db={doc:p=>({get:async()=>snap(p),set:d=>post('set',p,d),update:d=>post('update',p,d),onSnapshot:fn=>sub(()=>fn(snap(p)))}),
  collection:c=>({onSnapshot:fn=>sub(()=>fn({docs:Object.keys(store).filter(k=>k.startsWith(c+'/')).map(snap)}))})};
-const user={id:async()=>id,canEdit:async()=>!!KEY};
+const user={id:async()=>id,canEdit:async()=>{if(!KEY)return false;try{return (await fetch('/check',{headers:{'x-key':encodeURIComponent(KEY)}})).ok}catch(e){return false}}};
 const es=new EventSource('/events');es.onmessage=e=>{store=JSON.parse(e.data);subs.forEach(f=>f())};
 window.claude={use:async n=>n==='db'?db:n==='user'?user:null};
 })();
@@ -88,6 +88,7 @@ li.r.me{background:#ffd96633;outline:2px solid var(--gold)}
   <button id="hr" class="alt">🥁 เฉลยเลย</button>
   <button id="hf" class="alt">🏆 ประกาศรางวัลใหญ่</button>
   <button id="hx" style="background:#555;box-shadow:0 4px 0 #333">ล้างคะแนน</button>
+  <p id="hm" style="color:var(--pk);margin:8px 0 0"></p>
 </section>
 
 <section class="card dark"><h2>🏅 กระดานคะแนน (<span id="np">0</span> คน)</h2><ol id="lb"></ol></section>
@@ -172,6 +173,7 @@ $('hf').onclick=()=>db.doc('game/state').set({phase:'final',round:G.round||0});
 $('hx').onclick=async()=>{if(!confirm('ล้างคะแนนทุกคนใช่ไหม?'))return;await Promise.all(Object.keys(P).map(id=>db.doc('players/'+id).update({score:0})));await db.doc('game/state').set({phase:'lobby',round:0})};
 setInterval(()=>{if(G.phase!=='guess')return;const s=Math.max(0,Math.ceil((G.endsAt-Date.now())/1000));$('cd').textContent=s;
  if(s===0){$('sb').disabled=true;if(hv()&&autoDone!==G.round){autoDone=G.round;reveal()}}},250);
+['hs','hr','hf','hx'].forEach(i=>{const f=$(i).onclick;$(i).onclick=async()=>{$('hm').textContent='';try{await f()}catch(e){$('hm').textContent='⚠️ สั่งไม่สำเร็จ: รหัสผู้จัดไม่ตรงกับเซิร์ฟเวอร์ หรือเซิร์ฟเวอร์เพิ่งรีสตาร์ต'}}});
 (async()=>{
  const user=await claude.use('user');
  try{uid=user?await user.id():null;isHost=user?await user.canEdit():false}catch(e){}

@@ -1,7 +1,8 @@
 // เซิร์ฟเวอร์เกม Wire&Radio relay's GAME (ไม่ต้องติดตั้งแพ็กเกจเพิ่ม ใช้ Node.js 16+)
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
 const PORT=process.env.PORT||3000;
-const KEY=process.env.HOST_KEY||crypto.randomBytes(4).toString('hex');
+const KEY=(process.env.HOST_KEY||'').trim()||crypto.randomBytes(4).toString('hex');
+const isHost=req=>{try{return decodeURIComponent(req.headers['x-key']||'')===KEY}catch(e){return false}};
 let store={};const clients=new Set();
 const bcast=()=>{const m='data: '+JSON.stringify(store)+'\n\n';clients.forEach(r=>r.write(m))};
 const QR=`<!DOCTYPE html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>QR</title>
@@ -14,10 +15,11 @@ http.createServer((req,res)=>{
  if(u.pathname==='/events'){
   res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache',Connection:'keep-alive','X-Accel-Buffering':'no'});
   res.write('data: '+JSON.stringify(store)+'\n\n');clients.add(res);req.on('close',()=>clients.delete(res));return}
+ if(u.pathname==='/check'){res.statusCode=isHost(req)?200:403;return res.end('')}
  if(u.pathname==='/api'&&req.method==='POST'){
   let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
   req.on('end',()=>{try{
-   const {op,path:p,data}=JSON.parse(b),host=req.headers['x-key']===KEY;
+   const {op,path:p,data}=JSON.parse(b),host=isHost(req);
    if(!/^(game\/state|players\/[\w-]+|picks\/[\w-]+)$/.test(p)||typeof data!=='object')throw 0;
    if(p.startsWith('game/')&&!host)throw 0;
    let d=data;
