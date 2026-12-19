@@ -50,11 +50,28 @@ li.r.me{background:#ffd96633;outline:2px solid var(--gold)}
 .hidden{display:none!important}
 #snd{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:10px;z-index:5;padding:8px 14px;font-size:16px}
 .shake{animation:sh .4s infinite}@keyframes sh{50%{transform:scale(1.08) rotate(3deg)}}
+#fx{z-index:25!important}
+#snd{z-index:30!important}
+#stage{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 40%,#4b2a94,#12062b 75%);overflow:hidden;font-family:'Mali','Itim',sans-serif;color:var(--l1);text-align:center}
+.hud{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:0;right:0;font:700 clamp(18px,4.5vw,28px) 'Itim','Mali',sans-serif;color:var(--gold);text-shadow:0 0 14px #c9a7ff;padding:0 50px}
+.ball{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 24px 'Itim',sans-serif;background:radial-gradient(circle at 30% 30%,#fff,#c9a7ff);color:var(--ink);box-shadow:0 0 18px #c9a7ff;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1),left 2s ease-in,top 2s ease-in,opacity .6s}
+.ball.in{transform:scale(1)}
+.core,.tball{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(64vw,290px);height:min(64vw,290px);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 30%,#fff,#c9a7ff);color:var(--ink);box-shadow:0 0 60px #c9a7ff;animation:pp .5s cubic-bezier(.3,1.6,.5,1);transition:opacity .5s}
+.tball{top:40%;font:700 clamp(60px,20vw,110px) 'Itim',sans-serif}
+.core div:first-child{font-size:18px}.cv{font:700 clamp(40px,13vw,72px) 'Itim',sans-serif;color:#7a4fd1}
+.tname{position:absolute;left:0;right:0;top:calc(40% + min(32vw,145px) + 10px);font:700 24px 'Itim',sans-serif;color:var(--gold);transition:opacity .5s}
+.msg{position:absolute;left:0;right:0;top:72%;padding:0 18px;font:700 clamp(22px,6vw,36px) 'Itim','Mali',sans-serif;animation:pp .5s cubic-bezier(.3,1.6,.5,1);transition:opacity .5s}
+.msg.mid2{top:44%}
+.cdn{position:absolute;left:0;right:0;top:48%;font:700 clamp(110px,40vw,220px) 'Itim',sans-serif;color:var(--pk);text-shadow:0 0 40px #ff7cc0;animation:pp .45s cubic-bezier(.3,1.6,.5,1)}
+.out{opacity:0}
+@keyframes pp{from{transform:translate(-50%,-50%) scale(0)}to{transform:translate(-50%,-50%) scale(1)}}
+.msg,.cdn{animation-name:pp2}@keyframes pp2{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
 </style>
 </head>
 <body>
 <canvas id="fx"></canvas>
 <button id="snd" class="alt">🔇 เปิดเสียง</button>
+<div id="stage" class="hidden"></div>
 <main>
 <h1>🎆 Wire&amp;Radio relay's GAME 🎆</h1>
 <p class="sub">✨ เกมเดาตัวเลข ส่งท้ายปีเก่า ต้อนรับปีใหม่ ✨</p>
@@ -64,13 +81,14 @@ li.r.me{background:#ffd96633;outline:2px solid var(--gold)}
 <section id="join" class="card">
   <h2>🐰 ใส่ชื่อเล่นก่อนเข้าเล่น</h2>
   <div class="row"><input id="nm" type="text" maxlength="16" placeholder="ชื่อของคุณ"><button id="jb" style="flex:0 0 auto">เข้าเกม!</button></div>
-  <p style="margin:10px 0 0;font-size:15px"><b>กติกา:</b> ทุกคนเลือกเลข 0-100 พร้อมกัน ใครเลือกใกล้ <b>2/3 ของค่าเฉลี่ย</b> ที่สุด ได้ 1 คะแนน! คะแนนรวมสูงสุดรับรางวัลใหญ่ 🎁</p>
+  <p style="margin:10px 0 0;font-size:15px"><b>กติกา:</b> ทุกคนเลือกเลข 0-100 พร้อมกัน ใครใกล้ <b>ค่าเฉลี่ย × ตัวคูณของรอบนั้น</b> ที่สุดชนะ! ตัวคูณจะถูกสุ่มและเปิดเผยหลังหมดเวลา (บางรอบต่ำกว่า บางรอบสูงกว่า) อันดับ 1-2-3 ได้ 3-2-1 คะแนน คะแนนรวมสูงสุดรับรางวัลใหญ่ 🎁</p>
 </section>
 
 <section id="lobby" class="card mid hidden"><h2>⏳ รอผู้จัดเริ่มรอบใหม่</h2><p>เตรียมใจไว้ แล้วคิดดีๆ ว่าคนอื่นจะเลือกเลขอะไร 🤔</p></section>
 
 <section id="guess" class="card hidden">
   <h2>🎯 รอบที่ <span id="rn">1</span> · เหลือเวลา <span id="cd" class="pill">0</span> วิ</h2>
+  <div id="ml" class="mid" style="font-size:20px;font-weight:700;margin-bottom:6px"></div>
   <div class="big" id="gv">50</div>
   <input id="rg" type="range" min="0" max="100" value="50">
   <div class="row"><input id="nu" type="number" min="0" max="100" value="50"><button id="sb">ส่งคำตอบ 🚀</button></div>
@@ -102,11 +120,16 @@ let AC,M,muted=true,step=0;
 function init(){if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();M=AC.createGain();M.gain.value=0;M.connect(AC.destination);setInterval(tick,125)}
 function tone(f,t,d,ty,v){const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(M);o.start(t);o.stop(t+d+.02)}
 const sc=[220,261.6,293.7,329.6,392,440,523.3,587.3];
-function tick(){if(!AC||muted)return;const t=AC.currentTime,fast=G.phase==='guess';step++;
+function tick(){if(!AC||muted)return;const t=AC.currentTime,fast=G.phase==='guess'||stage;step++;
  if(fast||step%2==0)tone(sc[(step*3+(step>>3))%8]*(fast?2:1),t,.13,'triangle',.11);
  if(step%4==0)tone(110,t,.22,'sine',.3);
  if(fast&&step%2)tone(70,t,.06,'square',.05);
- if(fast&&G.endsAt&&G.endsAt-Date.now()<10000)tone(1760,t,.04,'square',.05)}
+ if(G.phase==='guess'&&G.endsAt&&G.endsAt-Date.now()<10000)tone(1760,t,.04,'square',.05)}
+function pop(f){if(AC)tone(f,AC.currentTime,.12,'sine',.22)}
+function whoosh(){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(1400,t+2);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.15,t+1.8);g.gain.linearRampToValueAtTime(0,t+2.1);o.connect(g);g.connect(M);o.start(t);o.stop(t+2.2)}
+function beat(k){if(!AC)return;const t=AC.currentTime;tone(60,t,.25,'sine',.7);tone(60,t+.18,.2,'sine',.55);tone(300+(5-k)*90,t,.4,'sawtooth',.15)}
+function clap(d){if(!AC)return;const t0=AC.currentTime,n=AC.createBuffer(1,Math.floor(AC.sampleRate*.08),AC.sampleRate),a=n.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.exp(-i/(a.length*.25));
+ for(let i=0;i<d*24;i++){const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1500+Math.random()*2500;g.gain.value=.25+Math.random()*.25;s.buffer=n;s.connect(f);f.connect(g);g.connect(M);s.start(t0+Math.random()*d)}}
 function roll(){if(!AC)return;let t=AC.currentTime,g=.2;for(let i=0;t<AC.currentTime+3;i++){tone(90+i*3,t,.08,'sawtooth',.2);t+=g;g=Math.max(.035,g*.93)}tone(70,AC.currentTime+3,.4,'sine',.5)}
 function fan(){if(!AC)return;const t=AC.currentTime;[523,659,784,1047,784,1047,1319].forEach((f,i)=>{tone(f,t+i*.11,.3,'triangle',.18);tone(f/2,t+i*.11,.3,'square',.05)})}
 $('snd').onclick=()=>{init();AC.resume();muted=!muted;M.gain.value=muted?0:.6;$('snd').textContent=muted?'🔇 เปิดเสียง':'🔊 เสียงเปิดอยู่'};
@@ -124,31 +147,76 @@ function pickList(){return Object.entries(K).filter(([,v])=>v.round===G.round)}
 function render(){
  const ph=G.phase||'lobby',mine=K[uid];
  $('join').classList.toggle('hidden',joined||hv());
- $('lobby').classList.toggle('hidden',!joined||ph!=='lobby');
+ $('lobby').classList.toggle('hidden',!joined||!(ph==='lobby'||(ph==='reveal'&&!stageActive)));
  $('guess').classList.toggle('hidden',!joined||ph!=='guess');
- $('reveal').classList.toggle('hidden',!joined||ph!=='reveal');
+ $('reveal').classList.add('hidden');
  $('final').classList.toggle('hidden',ph!=='final');
  $('host').classList.toggle('hidden',!hv());
  $('rn').textContent=G.round;
+ $('ml').textContent=ph==='guess'?'🔒 ตัวคูณจะเปิดเผยหลังหมดเวลา — ลองเดาดูว่าคนอื่นจะเลือกอะไร!':'';
  if(ph==='guess'&&lastRound!==G.round){lastRound=G.round;$('st').textContent='';$('sb').disabled=false}
  if(ph==='guess'&&mine&&mine.round===G.round)$('st').textContent='✅ ส่งแล้ว: '+mine.value+' (แก้ได้จนหมดเวลา)';
  if(ph!==lastPhase){
-  if(ph==='reveal'){rvReady=false;roll();$('rvb').innerHTML='<div class="big shake">🥁</div><p>กำลังลุ้น...</p>';setTimeout(()=>{rvReady=true;fan();party();drawRv()},3200)}
+  const prev=lastPhase;lastPhase=ph;
+  if(ph!=='reveal'&&stageActive)endStage();
+  if(ph==='reveal'&&prev!==''&&Math.abs(Date.now()-(G.revealAt||0))<90000)runStage();
   if(ph==='final'){$('fnb').innerHTML='<div class="big shake">🎁</div><p>กำลังเปิดรางวัล...</p>';roll();setTimeout(()=>{fan();party();drawFinal()},3200)}
   lastPhase=ph}
- if(ph==='reveal'&&rvReady)drawRv();
  $('pc').textContent=pickList().length;$('pt').textContent=Object.keys(P).length;
  const rows=Object.entries(P).sort((a,b)=>(b[1].score||0)-(a[1].score||0));
  $('np').textContent=rows.length;const ol=$('lb');ol.textContent='';
  rows.slice(0,30).forEach(([id,p],i)=>{const li=document.createElement('li');li.className='r'+(id===uid?' me':'');
   const a=document.createElement('span');a.textContent=(['🥇','🥈','🥉'][i]||(i+1)+'.')+' '+p.name;const b=document.createElement('b');b.textContent=(p.score||0)+' ⭐';li.append(a,b);ol.append(li)})}
-function drawRv(){const r=G.result;if(!r)return;const b=$('rvb');b.textContent='';
- const mk=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;b.append(d)};
- mk('ค่าเฉลี่ย '+r.avg.toFixed(2)+' (จาก '+r.n+' คน)');
- mk('2/3 ของค่าเฉลี่ย = '+r.target.toFixed(2));
- mk('🎉 '+(r.winners.length?r.winners.join(', '):'ไม่มีใครส่ง'),'big');
- if(r.winners.length)mk('ได้ไปเลย +1 ⭐ (เลขใกล้สุดคือ '+r.best+')');
- const m=K[uid];if(m&&m.round===G.round)mk('คุณเลือก '+m.value)}
+let stage=false,stageActive=false,stageRun=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const L3=["เกือบแล้วนะ! แต่ยังไม่ใช่คุณ 😅","ได้ที่ 3 ครับ ขอปรบมือให้ตัวประกอบสำคัญ 👏","ใกล้ชนะมาก... ใกล้แบบที่ยังห่างอยู่เยอะ 🤏","ปีหน้าลองเลือกเลขใหม่นะครับ 🎲","ได้ขึ้นโพเดียม... ชั้นล่างสุดครับ 🪜","แอบเสียดาย พลังจิตยังไม่ถึง 🔮"];
+const L2=[["ยินดีด้วยครับ!","...ขอโทษที ยังไม่ใช่คุณ 🙈"],["เย้! คุณได้ที่ 2!","แต่ที่ 2 ไม่มีรางวัลใหญ่นะ ฮ่าๆ 🤭"],["ขอแสดงความยินดีอย่างยิ่ง!","เดี๋ยวก่อน เรายังไม่ได้บอกว่าชนะ 😜"],["คุณเกือบเป็นแชมป์แล้ว!","เกือบ... ก็คือยังไม่ใช่ไงล่ะ 😂"],["ปรบมือให้เลยครับ 👏","แต่ยังไม่ใช่คุณนะ จุ๊ๆ 🤫"]];
+function endStage(){stageRun++;stageActive=false;stage=false;$('stage').classList.add('hidden');$('stage').textContent='';render()}
+async function runStage(){
+ const run=++stageRun,r=G.result,rd=G.round,S=$('stage'),ok=()=>run===stageRun,w=async ms=>{await sleep(ms);return ok()};
+ if(!r)return;stageActive=true;stage=true;S.textContent='';S.classList.remove('hidden');render();
+ const el=(c,t,s)=>{const d=document.createElement('div');d.className=c;if(t!=null)d.textContent=t;if(s)d.style.cssText=s;S.append(d);return d};
+ const hud=el('hud','⏰ หมดเวลา! มาดูตัวเลขของทุกคนกัน');
+ const balls=r.picks.map(p=>el('ball',p.v,'left:'+(6+Math.random()*86)+'%;top:'+(16+Math.random()*64)+'%'));
+ await sleep(500);
+ for(const b of balls){if(!ok())return;b.classList.add('in');pop(300+Math.random()*500);await sleep(Math.min(120,2500/balls.length))}
+ if(!r.picks.length){hud.textContent='😶 ไม่มีใครส่งคำตอบเลย';if(!await w(3500))return;endStage();return}
+ if(!await w(2200))return;
+ hud.textContent='🧲 ทุกวงกลมกำลังวิ่งเข้าหากัน...';whoosh();balls.forEach(b=>{b.style.left='50%';b.style.top='50%'});
+ if(!await w(2150))return;
+ balls.forEach(b=>b.style.opacity=0);
+ const core=el('core'),cl=document.createElement('div'),cv=document.createElement('div');cv.className='cv';core.append(cl,cv);
+ cl.textContent='ค่าเฉลี่ย';hud.textContent='📊 กำลังหาค่าเฉลี่ย...';
+ for(let k=1;k<=24;k++){cv.textContent=(r.avg*k/24).toFixed(2);pop(200+k*25);if(!await w(55))return}
+ if(!await w(1600))return;
+ hud.textContent='🎲 สุ่มตัวคูณ... ลุ้นกันหน่อย!';cl.textContent='ตัวคูณที่สุ่มได้';
+ for(let k=0;k<26;k++){cv.textContent='× '+mlab(MULTS[Math.floor(Math.random()*5)]);pop(500+(k%5)*80);if(!await w(90+k*5))return}
+ cv.textContent='× '+mlab(r.mult);fan();
+ if(!await w(1800))return;
+ cl.textContent=r.avg.toFixed(2)+' × '+mlab(r.mult)+' =';cv.textContent=r.target.toFixed(2);pop(880);
+ hud.textContent='🎯 เป้าหมายคือ '+r.target.toFixed(2);
+ if(!await w(2800))return;
+ core.classList.add('out');if(!await w(500))return;core.remove();
+ hud.textContent='🎯 เป้าหมาย '+r.target.toFixed(2)+' · ใครใกล้ที่สุด?';
+ const T=r.tiers,fn=rd===1;
+ const show=z=>{el('tball',z.v);el('tname',z.names.join(', '))};
+ const clear=async()=>{const xs=[...S.querySelectorAll('.tball,.tname,.msg,.cdn')];xs.forEach(x=>x.classList.add('out'));await sleep(500);xs.forEach(x=>x.remove())};
+ if(T[2]){hud.textContent='🥉 อันดับ 3';show(T[2]);pop(520);if(!await w(1300))return;
+  el('msg',fn?'เสียใจด้วยครับ! คุณยังไม่ใช่ผู้ชนะ':L3[(rd*5)%L3.length]);if(!await w(3400))return;await clear();if(!ok())return}
+ if(T[1]){hud.textContent='🥈 อันดับ 2';show(T[1]);pop(660);if(!await w(1300))return;
+  const pr=fn?['ยินดีด้วยครับ','แต่คุณก็ยังไม่ใช่ 5555']:L2[(rd*3)%L2.length];
+  const a=el('msg',pr[0]);if(!await w(2000))return;a.classList.add('out');if(!await w(500))return;a.remove();
+  el('msg',pr[1]);if(!await w(3400))return;await clear();if(!ok())return}
+ hud.textContent='🥇 ใครคือผู้ชนะ?';
+ const m=el('msg','คนที่ใช่คือ.......','top:20%');if(!await w(2200))return;
+ for(let k=5;k>=1;k--){const c=el('cdn',k);beat(k);if(!await w(1000))return;c.remove()}
+ m.remove();
+ const z=T[0];hud.textContent='🏆 ผู้ชนะประจำรอบที่ '+rd;
+ el('tball',z.v);el('tname',z.names.join(', '),'font-size:34px');
+ el('msg','🎉 ขอแสดงความยินดีด้วยครับ! 🎉');fan();clap(5);party();
+ if(!await w(7500))return;
+ endStage()}
+
 function drawFinal(){const rows=Object.values(P).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,3);const b=$('fnb');b.textContent='';
  rows.forEach((p,i)=>{const d=document.createElement('div');d.className=i?'':'big';d.style.margin='8px 0';d.textContent=['🥇','🥈','🥉'][i]+' '+p.name+' · '+(p.score||0)+' ⭐';b.append(d)});
  if(!rows.length)b.textContent='ยังไม่มีผู้เล่น'}
@@ -160,13 +228,21 @@ $('jb').onclick=async()=>{const n=$('nm').value.trim();if(!n||!db)return;init();
 function alert2(t){const d=document.createElement('div');d.className='card';d.textContent=t;$('join').append(d)}
 $('sb').onclick=async()=>{if(G.phase!=='guess'||Date.now()>G.endsAt)return;const v=+$('nu').value;
  try{await db.doc('picks/'+uid).set({round:G.round,value:Math.max(0,Math.min(100,Math.round(v))),name:P[uid]?P[uid].name:''});$('st').textContent='✅ ส่งแล้ว: '+v}catch(e){$('st').textContent='ส่งไม่สำเร็จ ลองใหม่นะ'}};
-async function reveal(){const l=pickList();let res;
- if(!l.length)res={avg:0,target:0,n:0,winners:[],best:null};
- else{const avg=l.reduce((s,[,v])=>s+v.value,0)/l.length,t=avg*2/3;let best=Infinity;l.forEach(([,v])=>best=Math.min(best,Math.abs(v.value-t)));
-  const w=l.filter(([,v])=>Math.abs(v.value-t)-best<1e-9);
-  res={avg,target:t,n:l.length,winners:w.map(([id,v])=>(P[id]&&P[id].name)||v.name),best:w[0][1].value};
-  await Promise.all(w.map(([id])=>P[id]?db.doc('players/'+id).update({score:(P[id].score||0)+1}):null))}
- await db.doc('game/state').set({phase:'reveal',round:G.round,result:res})}
+const ML={0.5:'½',[2/3]:'⅔',1:'1',1.5:'1½',2:'2'};
+const MULTS=[0.5,2/3,1,1.5,2];
+const mlab=m=>{for(const k in ML)if(Math.abs(+k-m)<1e-6)return ML[k];return String(Math.round(m*100)/100)};
+function nextMult(r){const blk=Math.floor((r-1)/5);let d=null;try{d=JSON.parse(localStorage.getItem('wrdeck')||'null')}catch(e){}
+ if(!d||d.blk!==blk||!d.deck||d.deck.length!==5){d={blk,deck:MULTS.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])};try{localStorage.setItem('wrdeck',JSON.stringify(d))}catch(e){}}
+ return d.deck[(r-1)%5]}
+async function reveal(){const l=pickList(),m=nextMult(G.round||1);let res;
+ const nm=x=>(P[x.id]&&P[x.id].name)||(K[x.id]&&K[x.id].name)||'?';
+ if(!l.length)res={avg:0,mult:m,target:0,n:0,picks:[],tiers:[]};
+ else{const avg=l.reduce((s,[,v])=>s+v.value,0)/l.length,tg=avg*m;
+  const rk=l.map(([id,v])=>({id,v:v.value,d:Math.abs(v.value-tg)})).sort((a,b)=>a.d-b.d);
+  const tiers=[];rk.forEach(x=>{const z=tiers[tiers.length-1];if(z&&Math.abs(z.d-x.d)<1e-9)z.m.push(x);else if(tiers.length<3)tiers.push({d:x.d,m:[x]})});
+  res={avg,mult:m,target:tg,n:l.length,picks:rk.map(x=>({v:x.v})).sort(()=>Math.random()-.5),tiers:tiers.map(z=>({v:z.m[0].v,names:z.m.map(nm)}))};
+  await Promise.all(tiers.flatMap((z,i)=>z.m.map(x=>P[x.id]?db.doc('players/'+x.id).update({score:(P[x.id].score||0)+3-i}):null)))}
+ await db.doc('game/state').set({phase:'reveal',round:G.round,mult:m,revealAt:Date.now(),result:res})}
 $('hs').onclick=()=>db.doc('game/state').set({phase:'guess',round:(G.round||0)+1,endsAt:Date.now()+45000});
 $('hr').onclick=()=>{if(G.phase==='guess')reveal()};
 $('hf').onclick=()=>db.doc('game/state').set({phase:'final',round:G.round||0});
